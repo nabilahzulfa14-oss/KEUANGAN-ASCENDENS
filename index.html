@@ -19,12 +19,7 @@ const tutorBlocks=[{id:"psikiatri",name:"BLOK PSIKIATRI"},{id:"rational-therapy"
 let selectedTutorMonth="psikiatri";
 if(!monthTutors){let legacy=JSON.parse(localStorage.getItem('asc_tutors')||'null');monthTutors={[selectedTutorMonth]:legacy||tutorSeed};}
 if(!monthTutors[selectedTutorMonth])monthTutors[selectedTutorMonth]=blankTutorSeed();
-// One-time setup: mark all tutor groups paid for the two completed blocks.
-if(localStorage.getItem('asc_paid_blocks_seeded_v1')!=='1'){
-  ['psikiatri','rational-therapy'].forEach(block=>{monthTutors[block]=tutorSeed.map(t=>({...t,paid:t.kids*15000}));});
-  try{localStorage.setItem('asc_month_tutors',JSON.stringify(monthTutors));localStorage.setItem('asc_paid_blocks_seeded_v1','1');}
-  catch(e){console.warn('Could not save initial paid block data',e);}
-}
+// Do not auto-create paid tutor records: income must reflect saved payments only.
 let tutors=monthTutors[selectedTutorMonth];
 let tx=JSON.parse(localStorage.getItem('asc_tx')||'[]');
 let start=Number(localStorage.getItem('asc_start')||0);
@@ -41,7 +36,7 @@ if(!(start>0)){
 let hidden=false;let cashChart,sourceChart;
 const expCats=['Konsumsi','Perlengkapan','Kebutuhan akademik','Kegiatan angkatan','Transportasi','Administrasi','Publikasi dan dokumentasi','Operasional','Lain-lain'];
 function save(){monthTutors[selectedTutorMonth]=tutors;const snapshot={savedAt:new Date().toISOString(),monthTutors,tx,start};try{localStorage.setItem('asc_recovery_backup',JSON.stringify(snapshot));localStorage.setItem('asc_month_tutors',JSON.stringify(monthTutors));localStorage.setItem('asc_tx',JSON.stringify(tx));localStorage.setItem('asc_start',start)}catch(e){alert('Penyimpanan browser hampir penuh. Data lama tidak dihapus; coba kurangi ukuran foto bukti/nota.')}}
-function allTutorPaid(){return Object.values(monthTutors).flat().reduce((s,t)=>s+(Number(t.paid)||0),0)}
+function allTutorPaid(){return tutorBlocks.reduce((sum,block)=>sum+(Array.isArray(monthTutors[block.id])?monthTutors[block.id]:[]).reduce((subtotal,t)=>subtotal+(Number(t.paid)||0),0),0)}
 function totals(){let income=allTutorPaid()+tx.filter(t=>t.type==='in'&&!t.tutor).reduce((s,t)=>s+t.amount,0),expense=tx.filter(t=>t.type==='out').reduce((s,t)=>s+t.amount,0);return{income,expense,balance:start+income-expense}}
 function go(id){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===id));document.getElementById('pagetitle').textContent={saldo:'Ringkasan Keuangan',pemasukan:'Pemasukan',pengeluaran:'Pengeluaran',laporan:'Laporan Keuangan'}[id];render()}
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>go(b.dataset.page));
