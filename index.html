@@ -14,14 +14,14 @@ const fmt=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maxi
 const tutorSeed=[11,11,11,11,11,10,10,10,10,10,10,11,11,11,11,11,10].map((kids,i)=>({id:i+1,kids,paid:[1,2,3,4,5,6,7,8,9,10,11,12,15,16].includes(i+1)?kids*15000:0}));
 const blankTutorSeed=()=>tutorSeed.map(t=>({...t,paid:0}));
 const currentMonth=()=>{let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
-let selectedTutorMonth=currentMonth();
 let monthTutors=JSON.parse(localStorage.getItem('asc_month_tutors')||'null');
+let selectedTutorMonth=(monthTutors&&Object.keys(monthTutors).sort().slice(-1)[0])||currentMonth();
 if(!monthTutors){let legacy=JSON.parse(localStorage.getItem('asc_tutors')||'null');monthTutors={[selectedTutorMonth]:legacy||tutorSeed};}
 if(!monthTutors[selectedTutorMonth])monthTutors[selectedTutorMonth]=blankTutorSeed();
 let tutors=monthTutors[selectedTutorMonth];
 let tx=JSON.parse(localStorage.getItem('asc_tx')||'[]');let start=Number(localStorage.getItem('asc_start')||0);let hidden=false;let cashChart,sourceChart;
 const expCats=['Konsumsi','Perlengkapan','Kebutuhan akademik','Kegiatan angkatan','Transportasi','Administrasi','Publikasi dan dokumentasi','Operasional','Lain-lain'];
-function save(){monthTutors[selectedTutorMonth]=tutors;localStorage.setItem('asc_month_tutors',JSON.stringify(monthTutors));localStorage.setItem('asc_tx',JSON.stringify(tx));localStorage.setItem('asc_start',start)}
+function save(){monthTutors[selectedTutorMonth]=tutors;const snapshot={savedAt:new Date().toISOString(),monthTutors,tx,start};try{localStorage.setItem('asc_recovery_backup',JSON.stringify(snapshot));localStorage.setItem('asc_month_tutors',JSON.stringify(monthTutors));localStorage.setItem('asc_tx',JSON.stringify(tx));localStorage.setItem('asc_start',start)}catch(e){alert('Penyimpanan browser hampir penuh. Data lama tidak dihapus; coba kurangi ukuran foto bukti/nota.')}}
 function allTutorPaid(){return Object.values(monthTutors).flat().reduce((s,t)=>s+(Number(t.paid)||0),0)}
 function totals(){let income=allTutorPaid()+tx.filter(t=>t.type==='in'&&!t.tutor).reduce((s,t)=>s+t.amount,0),expense=tx.filter(t=>t.type==='out').reduce((s,t)=>s+t.amount,0);return{income,expense,balance:start+income-expense}}
 function go(id){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===id));document.getElementById('pagetitle').textContent={saldo:'Ringkasan Keuangan',pemasukan:'Pemasukan',pengeluaran:'Pengeluaran',laporan:'Laporan Keuangan'}[id];render()}
