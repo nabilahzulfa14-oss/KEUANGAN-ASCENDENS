@@ -61,8 +61,18 @@ function openIncome(){openModal('Tambah pemasukan',`<div class="field"><label>Ka
 function openExpense(){openModal('Tambah pengeluaran',`<div class="field"><label>Kategori</label><select id="cat">${expCats.map(c=>'<option>'+c+'</option>').join('')}</select></div><div class="field"><label>Keterangan</label><input id="desc" placeholder="Keperluan transaksi"></div><div class="formgrid"><div class="field"><label>Nominal (Rp)</label><input id="amount" type="number"></div><div class="field"><label>Tanggal</label><input id="date" type="date" value="${new Date().toISOString().slice(0,10)}"></div></div><div class="field"><label>Penerima</label><input id="recipient" placeholder="Nama penerima / toko"></div><div class="field"><label>Bukti transfer</label><input id="proof" type="file" accept="image/*" onchange="previewProofFile(this,'proofPreview')"><span class="sub">Upload screenshot bukti transfer dari galeri.</span><div id="proofPreview"></div></div><div class="field"><label>Nota / struk pembelian</label><input id="receipt" type="file" accept="image/*" onchange="previewProofFile(this,'receiptPreview')"><span class="sub">Upload foto nota atau struk dari galeri.</span><div id="receiptPreview"></div></div><button class="btn" onclick="saveTx('out')">Simpan pengeluaran</button>`)}
 async function saveTx(type){let amount=+document.getElementById('amount').value,desc=document.getElementById('desc').value.trim();if(!amount||!desc){alert('Isi keterangan dan nominal terlebih dahulu.');return}let record={type,cat:document.getElementById('cat').value,desc,amount,date:document.getElementById('date').value,recipient:document.getElementById('recipient')?.value||''};if(type==='out'){let file=document.getElementById('proof')?.files?.[0],receiptFile=document.getElementById('receipt')?.files?.[0];try{if(file)record.proof=await compressProof(file);if(receiptFile)record.receipt=await compressProof(receiptFile)}catch(e){alert('Foto bukti/nota gagal diproses. Coba pilih foto lain.');return}}tx.push(record);try{save()}catch(e){tx.pop();alert('Penyimpanan gagal. Foto mungkin terlalu besar atau penyimpanan browser penuh. Coba foto yang lebih kecil.');return}closeModal();render()}
 document.getElementById('period').onchange=drawCharts;
-// Paint the dashboard on first entry and once more after the page has fully loaded.
-render();
-window.addEventListener('load',()=>{try{render()}catch(e){console.error('Dashboard render failed',e)}});
-window.addEventListener('pageshow',()=>{try{render()}catch(e){console.error('Dashboard pageshow render failed',e)}});
+// Update the balance independently from charts/tables so it is correct on the first paint.
+function paintBalanceNow(){
+  try{
+    const balanceEl=document.getElementById('balance');
+    const hintEl=document.getElementById('balanceHint');
+    if(balanceEl)balanceEl.textContent=hidden?'••••••••':fmt(totals().balance);
+    if(hintEl)hintEl.textContent=start?'Saldo awal '+fmt(start):'Saldo awal belum diatur';
+  }catch(e){console.error('Initial balance paint failed',e)}
+}
+paintBalanceNow();
+try{render()}catch(e){console.error('Initial dashboard render failed',e);paintBalanceNow()}
+window.addEventListener('DOMContentLoaded',()=>{paintBalanceNow();try{render()}catch(e){console.error('Dashboard DOM ready render failed',e);paintBalanceNow()}});
+window.addEventListener('load',()=>{paintBalanceNow();try{render()}catch(e){console.error('Dashboard load render failed',e);paintBalanceNow()}});
+window.addEventListener('pageshow',()=>{paintBalanceNow();try{render()}catch(e){console.error('Dashboard pageshow render failed',e);paintBalanceNow()}});
 </script></body></html>
