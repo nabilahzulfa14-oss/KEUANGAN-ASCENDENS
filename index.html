@@ -26,7 +26,19 @@ if(localStorage.getItem('asc_paid_blocks_seeded_v1')!=='1'){
   catch(e){console.warn('Could not save initial paid block data',e);}
 }
 let tutors=monthTutors[selectedTutorMonth];
-let tx=JSON.parse(localStorage.getItem('asc_tx')||'[]');let start=Number(localStorage.getItem('asc_start')||0);let hidden=false;let cashChart,sourceChart;
+let tx=JSON.parse(localStorage.getItem('asc_tx')||'[]');
+let start=Number(localStorage.getItem('asc_start')||0);
+// Recover the edited opening balance from the app's own backup only when the main key is empty/zero.
+if(!(start>0)){
+  try{
+    const recovery=JSON.parse(localStorage.getItem('asc_recovery_backup')||'null');
+    if(recovery && Number(recovery.start)>0){
+      start=Number(recovery.start);
+      localStorage.setItem('asc_start',String(start));
+    }
+  }catch(e){console.warn('Could not read saved balance backup',e);}
+}
+let hidden=false;let cashChart,sourceChart;
 const expCats=['Konsumsi','Perlengkapan','Kebutuhan akademik','Kegiatan angkatan','Transportasi','Administrasi','Publikasi dan dokumentasi','Operasional','Lain-lain'];
 function save(){monthTutors[selectedTutorMonth]=tutors;const snapshot={savedAt:new Date().toISOString(),monthTutors,tx,start};try{localStorage.setItem('asc_recovery_backup',JSON.stringify(snapshot));localStorage.setItem('asc_month_tutors',JSON.stringify(monthTutors));localStorage.setItem('asc_tx',JSON.stringify(tx));localStorage.setItem('asc_start',start)}catch(e){alert('Penyimpanan browser hampir penuh. Data lama tidak dihapus; coba kurangi ukuran foto bukti/nota.')}}
 function allTutorPaid(){return Object.values(monthTutors).flat().reduce((s,t)=>s+(Number(t.paid)||0),0)}
